@@ -1,0 +1,894 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🔍 Detective Math Mystery!</title>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@400;600;700;800;900&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root {
+  --navy: #0D1B2A;
+  --navy-mid: #1A2E4A;
+  --gold: #FFD166;
+  --gold-dk: #E8B84B;
+  --cream: #FFFBF0;
+  --green: #06D6A0;
+  --green-dk: #04A07A;
+  --red: #EF476F;
+  --red-dk: #C83058;
+  --purple: #7B5EA7;
+  --blue: #118AB2;
+  --orange: #FF6B35;
+  --text: #1B2A4A;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: 'Nunito', sans-serif;
+  background: var(--navy);
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+/* ── STARFIELD ── */
+#starfield {
+  position: fixed; inset: 0;
+  pointer-events: none; z-index: 0;
+}
+.star {
+  position: absolute;
+  border-radius: 50%;
+  background: white;
+  animation: twinkle var(--d) ease-in-out infinite var(--delay);
+}
+@keyframes twinkle {
+  0%,100%{ opacity:.15; transform:scale(1); }
+  50%{ opacity:1; transform:scale(1.4); }
+}
+
+/* ── LAYOUT ── */
+#app {
+  position: relative; z-index: 1;
+  min-height: 100vh;
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  padding: 20px;
+}
+
+/* ── SCREENS ── */
+.screen { display: none; width: 100%; max-width: 680px; }
+.screen.active { display: block; animation: slideIn .35s ease; }
+@keyframes slideIn {
+  from{ opacity:0; transform:translateY(24px); }
+  to{ opacity:1; transform:translateY(0); }
+}
+
+/* ── CARD ── */
+.card {
+  background: var(--cream);
+  border-radius: 28px;
+  padding: 36px 32px;
+  box-shadow:
+    0 24px 64px rgba(0,0,0,.55),
+    0 0 0 4px var(--gold);
+  position: relative;
+  overflow: hidden;
+}
+.card-stripe {
+  position: absolute; top:0; left:0; right:0; height:8px;
+  background: linear-gradient(90deg,
+    var(--gold),var(--orange),var(--red),var(--purple),var(--blue),var(--green),var(--gold));
+  background-size: 300% 100%;
+  animation: stripe 4s linear infinite;
+}
+@keyframes stripe { to{ background-position: 300% 0; } }
+
+/* notebook lines flair */
+.card::after {
+  content:'';
+  position:absolute; inset:0;
+  background: repeating-linear-gradient(
+    transparent, transparent 31px,
+    rgba(0,0,0,.04) 31px, rgba(0,0,0,.04) 32px
+  );
+  pointer-events:none; border-radius:28px;
+}
+
+/* ── TYPOGRAPHY ── */
+h1, h2, h3, .badge-font { font-family: 'Baloo 2', cursive; }
+
+.game-title {
+  font-family: 'Baloo 2', cursive;
+  font-weight: 900;
+  font-size: clamp(2.8rem, 9vw, 4.2rem);
+  line-height: 1.05;
+  color: var(--gold);
+  text-shadow: 3px 4px 0 var(--navy), -1px -1px 0 rgba(0,0,0,.2);
+}
+
+/* ── MASCOT ── */
+.mascot {
+  font-size: clamp(4.5rem, 13vw, 7rem);
+  display: block; text-align: center;
+  margin: 8px 0 4px;
+  animation: float 3s ease-in-out infinite;
+  filter: drop-shadow(0 8px 18px rgba(0,0,0,.25));
+}
+@keyframes float {
+  0%,100%{ transform: translateY(0) rotate(-4deg); }
+  50%{ transform: translateY(-14px) rotate(4deg); }
+}
+
+/* ── BUTTONS ── */
+.btn {
+  font-family: 'Baloo 2', cursive;
+  font-size: 1.3rem; font-weight: 800;
+  padding: 15px 36px;
+  border: none; border-radius: 50px;
+  cursor: pointer;
+  transition: transform .12s, box-shadow .12s;
+  letter-spacing: .5px;
+  display: inline-block;
+}
+.btn:active { transform: scale(.95) translateY(4px) !important; }
+
+.btn-gold {
+  background: var(--gold); color: var(--navy);
+  box-shadow: 0 6px 0 var(--gold-dk), 0 10px 24px rgba(255,209,102,.45);
+}
+.btn-gold:hover { transform: translateY(-4px); box-shadow: 0 10px 0 var(--gold-dk), 0 14px 30px rgba(255,209,102,.5); }
+
+.btn-green {
+  background: var(--green); color: white;
+  box-shadow: 0 6px 0 var(--green-dk);
+}
+.btn-green:hover { transform: translateY(-3px); box-shadow: 0 9px 0 var(--green-dk); }
+
+/* ── LEVEL BANNER ── */
+.level-banner {
+  background: linear-gradient(135deg, var(--navy-mid), #2A3F6F);
+  border-radius: 18px;
+  padding: 14px 20px;
+  margin-bottom: 18px;
+  display: flex; align-items: center; gap: 14px;
+}
+.level-pill {
+  font-family: 'Baloo 2', cursive; font-weight: 900; font-size: .95rem;
+  background: var(--gold); color: var(--navy);
+  padding: 5px 14px; border-radius: 30px;
+  white-space: nowrap; text-transform: uppercase; letter-spacing: .5px;
+}
+.level-name {
+  font-family: 'Baloo 2', cursive; font-weight: 700; font-size: 1.1rem;
+  color: white; text-align: left;
+}
+
+/* ── PROGRESS DOTS ── */
+.q-counter {
+  font-family: 'Baloo 2', cursive; font-size: 1rem; font-weight: 700;
+  color: var(--text); opacity:.65;
+  display: flex; justify-content: space-between; align-items: center;
+  margin-bottom: 8px;
+}
+.dots { display: flex; gap: 8px; justify-content: center; margin-bottom: 14px; }
+.dot {
+  width: 22px; height: 22px; border-radius: 50%;
+  background: #E0D8C8; border: 3px solid #C9C0B0;
+  transition: all .3s;
+}
+.dot.done { background: var(--gold); border-color: var(--gold-dk); transform: scale(1.1); }
+.dot.now  { background: var(--blue); border-color: #0d6e8f; animation: pulseDot 1s ease-in-out infinite; }
+@keyframes pulseDot { 0%,100%{ transform:scale(1); } 50%{ transform:scale(1.35); } }
+
+/* ── QUESTION BOX ── */
+.q-box {
+  background: linear-gradient(135deg, #1B2A4A, #253A65);
+  border-radius: 20px;
+  padding: 24px 22px 20px;
+  margin: 14px 0;
+  position: relative; overflow: hidden;
+}
+.q-box-deco {
+  position:absolute; right:14px; bottom:8px;
+  font-size:2.4rem; opacity:.12; pointer-events:none;
+}
+.q-label {
+  font-family: 'Baloo 2', cursive; font-size: 1.15rem;
+  font-weight: 700; color: rgba(255,255,255,.75);
+  line-height: 1.5; margin-bottom: 4px;
+}
+.q-scene {
+  font-size: clamp(1.4rem, 4vw, 2rem);
+  line-height: 1.3; margin-bottom: 8px;
+  word-break: break-all;
+}
+.q-math {
+  font-family: 'Baloo 2', cursive; font-weight: 900;
+  font-size: clamp(2.6rem, 9vw, 4.2rem);
+  color: var(--gold); line-height: 1;
+}
+
+/* long addition */
+.long-add {
+  display: flex; flex-direction: column; align-items: flex-end;
+  gap: 2px; margin-top: 6px;
+}
+.long-add-row {
+  font-family: 'Baloo 2', cursive; font-weight: 900;
+  font-size: clamp(2rem, 7vw, 3.2rem);
+  color: var(--gold); min-width: 130px; text-align: right;
+}
+.long-add-line { width: 160px; height: 4px; background: rgba(255,255,255,.4); margin: 4px 0; }
+.long-add-q { color: rgba(255,255,255,.35) !important; }
+
+/* ── FEEDBACK ── */
+.feedback {
+  font-family: 'Baloo 2', cursive; font-size: 1.5rem; font-weight: 800;
+  min-height: 42px; margin: 6px 0; transition: all .2s;
+  text-align: center;
+}
+.feedback.ok  { color: var(--green); }
+.feedback.bad { color: var(--red); }
+
+/* ── STREAK ── */
+.streak-badge {
+  display: inline-flex; align-items: center; gap: 6px;
+  background: var(--orange); color: white;
+  font-family: 'Baloo 2', cursive; font-weight: 900; font-size: 1rem;
+  padding: 5px 18px; border-radius: 30px; margin-bottom: 8px;
+  animation: popIn .4s cubic-bezier(.175,.885,.32,1.275);
+}
+@keyframes popIn { from{ transform:scale(0); } to{ transform:scale(1); } }
+
+/* ── ANSWER GRID ── */
+.answers {
+  display: grid; grid-template-columns: 1fr 1fr;
+  gap: 14px; margin-top: 6px;
+}
+.ans-btn {
+  font-family: 'Baloo 2', cursive; font-weight: 900;
+  font-size: clamp(1.9rem, 6vw, 2.8rem);
+  padding: 18px 14px;
+  border: 4px solid #DDD6C8; border-radius: 20px;
+  cursor: pointer; background: white; color: var(--text);
+  box-shadow: 0 5px 0 #C8C0B2;
+  transition: transform .12s, box-shadow .12s, background .1s, border-color .1s;
+}
+.ans-btn:hover:not(:disabled) {
+  transform: translateY(-5px); border-color: var(--gold);
+  box-shadow: 0 10px 0 var(--gold-dk); background: #FFFDE8;
+}
+.ans-btn:active:not(:disabled) { transform: translateY(2px); box-shadow: 0 2px 0 #C8C0B2; }
+.ans-btn.correct {
+  background: var(--green); border-color: var(--green-dk); color: white;
+  box-shadow: 0 5px 0 var(--green-dk);
+  animation: correctPop .45s ease;
+}
+.ans-btn.wrong {
+  background: var(--red); border-color: var(--red-dk); color: white;
+  box-shadow: 0 5px 0 var(--red-dk);
+  animation: wrongShake .4s ease;
+}
+@keyframes correctPop {
+  0%{ transform:scale(1); } 40%{ transform:scale(1.12); } 100%{ transform:scale(1); }
+}
+@keyframes wrongShake {
+  0%,100%{ transform:translateX(0); }
+  20%{ transform:translateX(-10px); }
+  60%{ transform:translateX(10px); }
+}
+
+/* ── NAME INPUT ── */
+.name-input {
+  font-family: 'Baloo 2', cursive; font-size: 1.9rem; font-weight: 700;
+  text-align: center; width: 100%; max-width: 320px;
+  padding: 15px 22px; border: 4px solid var(--gold); border-radius: 18px;
+  background: white; color: var(--text); outline: none;
+  transition: box-shadow .2s, transform .2s;
+}
+.name-input:focus { box-shadow: 0 0 0 5px rgba(255,209,102,.3); transform: scale(1.02); }
+
+/* ── CLUE CARD ── */
+.clue-card {
+  background: #FFF8DC; border: 4px dashed var(--gold);
+  border-radius: 18px; padding: 22px 18px; margin: 18px 0; text-align: center;
+}
+.clue-icon { font-size: 3.5rem; margin-bottom: 8px; animation: clueReveal .7s cubic-bezier(.175,.885,.32,1.275); }
+@keyframes clueReveal {
+  from{ transform:scale(0) rotate(-90deg); opacity:0; }
+  to{ transform:scale(1) rotate(0); opacity:1; }
+}
+.clue-text {
+  font-family: 'Baloo 2', cursive; font-size: 1.2rem; font-weight: 700; color: var(--text);
+}
+
+/* ── CLUE CHIPS ── */
+.chips { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin: 12px 0; }
+.chip {
+  background: var(--gold); color: var(--navy);
+  font-family: 'Baloo 2', cursive; font-weight: 800; font-size: .9rem;
+  padding: 6px 16px; border-radius: 20px;
+  animation: popIn .35s ease;
+}
+
+/* ── STARS (level complete) ── */
+.star-row { display: flex; gap: 10px; justify-content: center; margin: 14px 0; }
+.star-icon {
+  font-size: 2.2rem; filter: grayscale(1); opacity: .2; transition: all .3s;
+}
+.star-icon.on { filter: grayscale(0); opacity: 1; }
+
+/* ── SUSPECT GRID ── */
+.suspects {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: 18px 0;
+}
+.suspect {
+  background: white; border: 3px solid #DDD6C8; border-radius: 18px;
+  padding: 18px 12px; text-align: center;
+  font-family: 'Baloo 2', cursive; font-weight: 700; font-size: 1rem; color: var(--text);
+  transition: all .4s;
+}
+.suspect span { font-size: 2.6rem; display: block; margin-bottom: 6px; }
+.suspect.guilty {
+  border-color: var(--red); background: #FFF0F5;
+  animation: guiltyReveal .9s cubic-bezier(.175,.885,.32,1.275);
+}
+.suspect.innocent { opacity: .3; filter: grayscale(1); }
+@keyframes guiltyReveal {
+  0%{ transform:scale(.7) rotate(-8deg); }
+  60%{ transform:scale(1.12) rotate(4deg); }
+  100%{ transform:scale(1) rotate(0); }
+}
+
+/* ── HEADER STARS ── */
+#hdr {
+  position: fixed; top: 14px; right: 16px; z-index: 50;
+  background: rgba(255,255,255,.1); backdrop-filter: blur(12px);
+  border: 2px solid rgba(255,209,102,.35);
+  border-radius: 24px; padding: 8px 18px;
+  font-family: 'Baloo 2', cursive; font-weight: 900; font-size: 1.2rem;
+  color: var(--gold); display: none;
+}
+
+/* ── CONFETTI ── */
+#confetti { position: fixed; inset: 0; pointer-events: none; z-index: 100; overflow: hidden; }
+.c-piece {
+  position: absolute; top: -20px;
+  animation: cFall var(--fd) ease-in var(--del) forwards;
+}
+@keyframes cFall {
+  0%{ opacity:1; transform:translateY(0) rotate(0deg) translateX(0); }
+  100%{ opacity:0; transform:translateY(110vh) rotate(720deg) translateX(var(--dx)); }
+}
+
+/* ── UTILS ── */
+.text-center { text-align: center; }
+.mt4 { margin-top: 4px; }
+.mt8 { margin-top: 8px; }
+.mt14 { margin-top: 14px; }
+.mt18 { margin-top: 18px; }
+.mt24 { margin-top: 24px; }
+.lh16 { line-height: 1.6; }
+.sub { font-size: 1.05rem; font-weight: 700; color: rgba(27,42,74,.7); }
+
+/* ── RESPONSIVE ── */
+@media (max-width: 500px) {
+  .card { padding: 28px 18px; }
+  .answers { gap: 10px; }
+  .ans-btn { padding: 15px 10px; }
+  .level-banner { flex-direction: column; align-items: flex-start; gap: 6px; }
+}
+</style>
+</head>
+<body>
+
+<div id="starfield"></div>
+<div id="hdr">⭐ <span id="hdrN">0</span></div>
+<div id="confetti"></div>
+
+<div id="app">
+
+  <!-- ══════════ INTRO ══════════ -->
+  <div class="screen active" id="s-intro">
+    <span class="mascot">🕵️</span>
+    <div class="card">
+      <div class="card-stripe"></div>
+      <div class="game-title text-center">Detective<br>Math!</div>
+      <p class="text-center mt8" style="font-size:1.3rem;font-weight:800;color:var(--navy-mid)">🍪 The Cookie Mystery 🍪</p>
+      <p class="sub text-center mt14 lh16">
+        Oh no! Someone stole the famous <strong>Rainbow Cookies</strong>
+        from Maple Street Bakery! 😱<br><br>
+        We need a brilliant detective to solve math puzzles,
+        collect clues, and <strong>catch the cookie thief!</strong>
+      </p>
+      <div class="text-center mt24">
+        <button class="btn btn-gold" onclick="show('s-name')">Start the Mystery! 🔍</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════ NAME ══════════ -->
+  <div class="screen" id="s-name">
+    <span class="mascot">🔍</span>
+    <div class="card">
+      <div class="card-stripe"></div>
+      <h2 class="text-center" style="font-size:2rem;color:var(--text)">What's your name,<br>Detective? 🕵️</h2>
+      <div class="text-center mt18">
+        <input class="name-input" id="nameInput" type="text" placeholder="Your name…" maxlength="14" />
+      </div>
+      <div class="text-center mt18">
+        <button class="btn btn-gold" onclick="startGame()">Let's Go! 🚀</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════ GAME ══════════ -->
+  <div class="screen" id="s-game">
+    <div class="card">
+      <div class="card-stripe"></div>
+
+      <div class="level-banner">
+        <span class="level-pill" id="gBadge">Level 1</span>
+        <span class="level-name" id="gTitle">The Footprint Trail</span>
+      </div>
+
+      <div class="q-counter">
+        <span id="qLabel">Question 1 of 5</span>
+        <span id="streakWrap"></span>
+      </div>
+      <div class="dots" id="dots"></div>
+
+      <div class="q-box">
+        <div class="q-box-deco">🔍</div>
+        <div class="q-label" id="qLabel2"></div>
+        <div class="q-scene" id="qScene"></div>
+        <div class="q-math" id="qMath"></div>
+        <div id="qLongAdd"></div>
+      </div>
+
+      <div class="feedback" id="feedback"></div>
+      <div class="answers" id="answers"></div>
+    </div>
+  </div>
+
+  <!-- ══════════ CLUE REVEAL ══════════ -->
+  <div class="screen" id="s-clue">
+    <div class="card">
+      <div class="card-stripe"></div>
+      <div class="text-center" style="font-size:3rem">🎉</div>
+      <h2 class="text-center mt4" style="font-size:1.9rem;color:var(--text)" id="clueTitle">Clue Found!</h2>
+      <div class="star-row" id="clueStars"></div>
+      <p class="sub text-center" id="clueScore"></p>
+      <div class="clue-card">
+        <div class="clue-icon" id="clueIcon">🔍</div>
+        <div class="clue-text" id="clueText"></div>
+      </div>
+      <p style="font-family:'Baloo 2',cursive;font-weight:700;font-size:.95rem;color:#aaa;text-align:center;margin-bottom:8px">CLUES SO FAR:</p>
+      <div class="chips" id="chips"></div>
+      <div class="text-center mt18">
+        <button class="btn btn-gold" id="nextBtn" onclick="nextLevel()">Next Clue! →</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════ SOLVED ══════════ -->
+  <div class="screen" id="s-solved">
+    <div class="card">
+      <div class="card-stripe"></div>
+      <div class="text-center" style="font-size:4rem">🏆</div>
+      <div class="game-title text-center">Mystery<br>SOLVED!</div>
+      <p class="sub text-center mt8" id="solvedLine"></p>
+
+      <div style="background:linear-gradient(135deg,var(--navy-mid),#2A3F6F);border-radius:20px;padding:22px;margin:18px 0;color:white;text-align:center">
+        <p style="font-family:'Baloo 2',cursive;font-size:.95rem;font-weight:700;opacity:.6;margin-bottom:8px;letter-spacing:1px">THE COOKIE THIEF WAS…</p>
+        <div style="font-size:3.5rem;margin:8px 0">🐿️</div>
+        <p style="font-family:'Baloo 2',cursive;font-size:2rem;font-weight:900;color:var(--gold)">Sam the Squirrel!</p>
+        <p style="font-size:.95rem;opacity:.8;margin-top:12px;line-height:1.55">
+          Sam was hiding cookies for winter but forgot to ask first! He felt terrible,
+          returned every single cookie, and baked a whole NEW batch as an apology.
+          The whole town got cookies and everyone lived <em>deliciously</em> ever after! 🍪✨
+        </p>
+      </div>
+
+      <p style="font-family:'Baloo 2',cursive;font-size:1.15rem;font-weight:800;color:var(--text);text-align:center">
+        Final Score: <span id="finalScore" style="color:var(--gold)">⭐ 0</span>
+      </p>
+
+      <div class="suspects" id="suspectGrid" style="margin-top:16px"></div>
+
+      <div class="text-center mt18">
+        <button class="btn btn-gold" onclick="restart()">Play Again! 🔄</button>
+      </div>
+    </div>
+  </div>
+
+</div><!-- #app -->
+
+<script>
+/* ══════════════════════════════════════
+   GAME DATA
+══════════════════════════════════════ */
+const LEVELS = [
+  {
+    badge:'Level 1', title:'The Footprint Trail 🐾', short:'Footprints',
+    clueIcon:'🌳',
+    clue:'CLUE #1 — The strange footprints lead straight to the OLD OAK TREE behind the bakery!',
+    type:'add',
+    qs:[
+      {text:'2 + 3 = ?', ans:5, opts:[3,5,4,7]},
+      {text:'4 + 1 = ?', ans:5, opts:[4,6,5,3]},
+      {text:'3 + 3 = ?', ans:6, opts:[5,7,6,8]},
+      {text:'5 + 2 = ?', ans:7, opts:[6,9,7,8]},
+      {text:'1 + 6 = ?', ans:7, opts:[5,7,8,6]},
+    ]
+  },
+  {
+    badge:'Level 2', title:'The Secret Note 📝', short:'Secret Note',
+    clueIcon:'🗺️',
+    clue:'CLUE #2 — You decoded the note! It says: "Follow the MAP hidden inside the tree hollow!"',
+    type:'sub',
+    qs:[
+      {text:'7 − 3 = ?', ans:4, opts:[3,5,4,6]},
+      {text:'9 − 4 = ?', ans:5, opts:[4,5,6,7]},
+      {text:'8 − 2 = ?', ans:6, opts:[5,6,7,4]},
+      {text:'6 − 1 = ?', ans:5, opts:[4,6,5,7]},
+      {text:'10 − 4 = ?', ans:6, opts:[5,7,8,6]},
+    ]
+  },
+  {
+    badge:'Level 3', title:'The Locked Door 🔐', short:'Locked Door',
+    clueIcon:'🔑',
+    clue:'CLUE #3 — You cracked the code! The map leads to a locked room in Pebble Park — and the thief has a BUSHY TAIL!',
+    type:'mixed',
+    qs:[
+      {text:'8 + 7 = ?', ans:15, opts:[13,14,15,16]},
+      {text:'13 − 5 = ?', ans:8, opts:[7,8,9,6]},
+      {text:'9 + 6 = ?', ans:15, opts:[14,16,15,13]},
+      {text:'17 − 8 = ?', ans:9, opts:[8,9,10,7]},
+      {text:'11 + 5 = ?', ans:16, opts:[15,17,14,16]},
+    ]
+  },
+  {
+    badge:'Level 4', title:'Witness Interviews 🗣️', short:'Witnesses',
+    clueIcon:'🐿️',
+    clue:'CLUE #4 — A witness saw a SQUIRREL carrying a big box toward the park at midnight! This is the biggest clue yet!',
+    type:'word',
+    qs:[
+      {
+        scene:'🍎🍎🍎🍎',
+        label:'You have 4 apples. You find 3 more on the ground. How many apples do you have now?',
+        ans:7, opts:[5,6,7,8]
+      },
+      {
+        scene:'🍪🍪🍪🍪🍪🍪🍪🍪',
+        label:'There are 8 cookies on a plate. You eat 3 of them. How many cookies are left?',
+        ans:5, opts:[4,5,6,3]
+      },
+      {
+        scene:'⭐⭐⭐⭐⭐',
+        label:'Sam has 5 gold stars. His teacher gives him 6 more. How many gold stars does Sam have?',
+        ans:11, opts:[10,11,12,9]
+      },
+      {
+        scene:'🐦🐦🐦🐦🐦🐦🐦🐦🐦🐦🐦🐦',
+        label:'There are 12 birds on a tree. 4 birds fly away. How many birds are left?',
+        ans:8, opts:[7,8,9,6]
+      },
+      {
+        scene:'🖍️🖍️🖍️🖍️🖍️🖍️🖍️',
+        label:'Lily has 7 crayons. She buys 8 more. How many crayons does she have now?',
+        ans:15, opts:[13,14,15,16]
+      },
+    ]
+  },
+  {
+    badge:'Level 5', title:'Crack the Safe! 🔓', short:'The Safe',
+    clueIcon:'🍪',
+    clue:'CLUE #5 — The safe opens! The cookies are ALL THERE — kept safe in Sam\'s tree stash. Mystery completely solved! 🎉',
+    type:'long',
+    qs:[
+      {label:'Add these numbers:', n1:12, n2:15, ans:27, opts:[25,26,27,28]},
+      {label:'Add these numbers:', n1:23, n2:14, ans:37, opts:[35,36,37,38]},
+      {label:'Add these numbers:', n1:31, n2:25, ans:56, opts:[54,55,56,57]},
+      {label:'Add these numbers:', n1:44, n2:23, ans:67, opts:[65,66,67,68]},
+      {label:'Add these numbers:', n1:36, n2:41, ans:77, opts:[75,76,77,78]},
+    ]
+  },
+];
+
+const SUSPECTS = [
+  {emoji:'🦉', name:'Oliver the Owl'},
+  {emoji:'🐰', name:'Rosie the Rabbit'},
+  {emoji:'🦊', name:'Felix the Fox'},
+  {emoji:'🐿️', name:'Sam the Squirrel', guilty:true},
+];
+
+const PRAISE = ['Amazing! 🌟','You got it! 🎯','Brilliant! 🧠','Superstar! ⭐','Perfect! ✨','Incredible! 🚀','You rock! 🎸','Fantastic! 🎉'];
+const OOPS   = ['Try again! 💪','Not quite — keep going! 💡','Almost there! 🔄'];
+
+/* ══════════════════════════════════════
+   STATE
+══════════════════════════════════════ */
+let S = {};
+function resetState(name) {
+  S = { name, lvl:0, q:0, correct:0, streak:0, stars:0, clues:[] };
+}
+
+/* ══════════════════════════════════════
+   AUDIO
+══════════════════════════════════════ */
+let AC = null;
+function ac() { if(!AC) AC = new (window.AudioContext||window.webkitAudioContext)(); return AC; }
+function tone(f,d,type='sine',v=.28) {
+  try {
+    const o=ac().createOscillator(), g=ac().createGain();
+    o.connect(g); g.connect(ac().destination);
+    o.type=type; o.frequency.value=f;
+    g.gain.setValueAtTime(v,ac().currentTime);
+    g.gain.exponentialRampToValueAtTime(.001,ac().currentTime+d);
+    o.start(ac().currentTime); o.stop(ac().currentTime+d);
+  } catch(e){}
+}
+function sfxOk()   { tone(523,.12); setTimeout(()=>tone(659,.12),110); setTimeout(()=>tone(784,.22),220); }
+function sfxBad()  { tone(280,.3,'sawtooth',.18); }
+function sfxLevel(){ [523,659,784,1047].forEach((n,i)=>setTimeout(()=>tone(n,.28),i*140)); }
+function sfxWin()  { [523,659,784,659,784,1047,784,1047,1319].forEach((n,i)=>setTimeout(()=>tone(n,.22),i*120)); }
+
+/* ══════════════════════════════════════
+   STARFIELD
+══════════════════════════════════════ */
+(function() {
+  const sf = document.getElementById('starfield');
+  for(let i=0;i<90;i++){
+    const s=document.createElement('div'); s.className='star';
+    const sz=Math.random()*3+1;
+    s.style.cssText=`width:${sz}px;height:${sz}px;left:${Math.random()*100}%;top:${Math.random()*100}%;--d:${(Math.random()*3+2).toFixed(1)}s;--delay:${(Math.random()*4).toFixed(1)}s`;
+    sf.appendChild(s);
+  }
+})();
+
+/* ══════════════════════════════════════
+   CONFETTI
+══════════════════════════════════════ */
+function confetti(n=60) {
+  const el=document.getElementById('confetti');
+  el.innerHTML='';
+  const colors=['#FFD166','#06D6A0','#EF476F','#118AB2','#7B5EA7','#FF6B35','#fff'];
+  for(let i=0;i<n;i++){
+    const p=document.createElement('div'); p.className='c-piece';
+    const c=colors[~~(Math.random()*colors.length)];
+    const sz=Math.random()*10+7;
+    const dx=(Math.random()-.5)*220;
+    p.style.cssText=`left:${Math.random()*100}%;width:${sz}px;height:${sz}px;background:${c};border-radius:${Math.random()>.5?'50%':'3px'};--fd:${(Math.random()*2+1.8).toFixed(1)}s;--del:${(Math.random()*.5).toFixed(2)}s;--dx:${dx}px`;
+    el.appendChild(p);
+  }
+  setTimeout(()=>el.innerHTML='',4000);
+}
+
+/* ══════════════════════════════════════
+   SCREEN
+══════════════════════════════════════ */
+function show(id) {
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+/* ══════════════════════════════════════
+   GAME FLOW
+══════════════════════════════════════ */
+document.getElementById('nameInput').addEventListener('keypress',e=>{ if(e.key==='Enter') startGame(); });
+
+function startGame() {
+  const n = document.getElementById('nameInput').value.trim() || 'Detective';
+  resetState(n);
+  document.getElementById('hdr').style.display='flex';
+  loadLevel(); show('s-game');
+}
+
+function loadLevel() {
+  const lv = LEVELS[S.lvl];
+  S.q=0; S.correct=0; S.streak=0; S.canAns=true;
+  document.getElementById('gBadge').textContent = lv.badge;
+  document.getElementById('gTitle').textContent  = lv.title;
+  buildDots(lv.qs.length);
+  clearFeedback();
+  loadQ();
+}
+
+function buildDots(n) {
+  const el=document.getElementById('dots'); el.innerHTML='';
+  for(let i=0;i<n;i++){
+    const d=document.createElement('div'); d.className='dot'; d.id='dot'+i;
+    el.appendChild(d);
+  }
+  setDot(0,'now');
+}
+function setDot(i,cls) {
+  const d=document.getElementById('dot'+i);
+  if(d){ d.className='dot '+cls; }
+}
+
+function loadQ() {
+  const lv=LEVELS[S.lvl], q=lv.qs[S.q];
+  S.canAns=true;
+  clearFeedback();
+
+  // counters
+  document.getElementById('qLabel').textContent=`Question ${S.q+1} of ${lv.qs.length}`;
+  if(S.q>0) setDot(S.q-1,'done');
+  setDot(S.q,'now');
+
+  // clear areas
+  document.getElementById('qLabel2').textContent='';
+  document.getElementById('qScene').textContent='';
+  document.getElementById('qMath').textContent='';
+  document.getElementById('qLongAdd').innerHTML='';
+
+  if(lv.type==='word') {
+    document.getElementById('qScene').textContent = q.scene||'';
+    document.getElementById('qLabel2').textContent = q.label;
+  } else if(lv.type==='long') {
+    document.getElementById('qLabel2').textContent = q.label;
+    document.getElementById('qLongAdd').innerHTML=`
+      <div class="long-add">
+        <div class="long-add-row">${q.n1}</div>
+        <div style="display:flex;align-items:center;gap:8px;align-self:flex-end">
+          <span style="font-family:'Baloo 2',cursive;font-weight:900;font-size:clamp(1.8rem,6vw,3rem);color:var(--gold)">+</span>
+          <span class="long-add-row">${q.n2}</span>
+        </div>
+        <div class="long-add-line"></div>
+        <div class="long-add-row long-add-q">?</div>
+      </div>`;
+  } else {
+    document.getElementById('qMath').textContent = q.text;
+  }
+
+  renderAnswers(shuffle([...q.opts]), q.ans);
+}
+
+function renderAnswers(opts, correct) {
+  const grid=document.getElementById('answers'); grid.innerHTML='';
+  opts.forEach(v=>{
+    const b=document.createElement('button');
+    b.className='ans-btn'; b.textContent=v;
+    b.onclick=()=>handleAnswer(v,correct,b);
+    grid.appendChild(b);
+  });
+}
+
+function handleAnswer(val, correct, btn) {
+  if(!S.canAns) return;
+  S.canAns=false;
+  document.querySelectorAll('.ans-btn').forEach(b=>b.disabled=true);
+
+  const ok = val===correct;
+  const fb = document.getElementById('feedback');
+
+  if(ok) {
+    btn.classList.add('correct');
+    S.correct++; S.streak++;
+    if(S.streak>=3) showStreak(S.streak);
+    fb.textContent=PRAISE[~~(Math.random()*PRAISE.length)]; fb.className='feedback ok';
+    sfxOk();
+    burst(btn);
+  } else {
+    btn.classList.add('wrong'); S.streak=0;
+    // reveal correct
+    document.querySelectorAll('.ans-btn').forEach(b=>{ if(+b.textContent===correct) b.classList.add('correct'); });
+    fb.textContent=OOPS[~~(Math.random()*OOPS.length)]; fb.className='feedback bad';
+    sfxBad();
+  }
+
+  setTimeout(()=>{
+    S.q++;
+    if(S.q>=LEVELS[S.lvl].qs.length) levelDone();
+    else loadQ();
+  }, ok?1200:1900);
+}
+
+function showStreak(n) {
+  const el=document.getElementById('streakWrap');
+  el.innerHTML=`<span class="streak-badge">🔥 ${n} in a row!</span>`;
+  setTimeout(()=>el.innerHTML='',2000);
+}
+
+function levelDone() {
+  const lv=LEVELS[S.lvl];
+  const tot=lv.qs.length, cor=S.correct;
+  const stars = cor===tot?3 : cor>=tot-1?2 : 1;
+  S.stars+=stars;
+  S.clues.push({icon:lv.clueIcon, short:lv.short, text:lv.clue});
+  document.getElementById('hdrN').textContent=S.stars;
+
+  sfxLevel(); confetti(stars*22);
+
+  if(S.lvl===LEVELS.length-1) { setTimeout(()=>showSolved(),600); return; }
+
+  // clue screen
+  document.getElementById('clueTitle').textContent=`${S.name} found a clue! 🔍`;
+  document.getElementById('clueScore').textContent=`${cor} out of ${tot} correct`;
+  document.getElementById('clueIcon').textContent=lv.clueIcon;
+  document.getElementById('clueText').textContent=lv.clue;
+
+  const sr=document.getElementById('clueStars'); sr.innerHTML='';
+  for(let i=0;i<3;i++){
+    const s=document.createElement('span'); s.className='star-icon'+(i<stars?' on':'');
+    s.textContent='⭐'; s.style.animationDelay=`${i*.15}s`; sr.appendChild(s);
+  }
+
+  const chips=document.getElementById('chips'); chips.innerHTML='';
+  S.clues.forEach(c=>{
+    const ch=document.createElement('div'); ch.className='chip';
+    ch.textContent=`${c.icon} ${c.short}`; chips.appendChild(ch);
+  });
+
+  const isLast = S.lvl===LEVELS.length-2;
+  document.getElementById('nextBtn').textContent = isLast ? 'Solve the Mystery! 🎯' : 'Next Clue! →';
+
+  show('s-clue');
+}
+
+function nextLevel() { S.lvl++; loadLevel(); show('s-game'); }
+
+function showSolved() {
+  sfxWin(); confetti(120);
+  document.getElementById('solvedLine').textContent=`Brilliant detective work, ${S.name}! You cracked The Cookie Mystery!`;
+  document.getElementById('finalScore').textContent=`⭐ ${S.stars} stars`;
+
+  const grid=document.getElementById('suspectGrid'); grid.innerHTML='';
+  SUSPECTS.forEach(s=>{
+    const div=document.createElement('div');
+    div.className='suspect'+(s.guilty?' guilty':' innocent');
+    div.innerHTML=`<span>${s.emoji}</span>${s.name}${s.guilty?'<br><span style="color:var(--red);font-size:.85rem">🔎 THE THIEF!</span>':''}`;
+    grid.appendChild(div);
+  });
+
+  show('s-solved');
+}
+
+function restart() {
+  const name=S.name;
+  resetState(name);
+  document.getElementById('hdrN').textContent=0;
+  loadLevel(); show('s-game');
+}
+
+/* ══════════════════════════════════════
+   HELPERS
+══════════════════════════════════════ */
+function shuffle(arr) {
+  for(let i=arr.length-1;i>0;i--){
+    const j=~~(Math.random()*(i+1)); [arr[i],arr[j]]=[arr[j],arr[i]];
+  }
+  return arr;
+}
+
+function clearFeedback() {
+  const fb=document.getElementById('feedback');
+  fb.textContent=''; fb.className='feedback';
+  document.getElementById('streakWrap').innerHTML='';
+}
+
+/* star burst on correct answer */
+function burst(el) {
+  const r=el.getBoundingClientRect();
+  const cx=r.left+r.width/2, cy=r.top+r.height/2;
+  for(let i=0;i<7;i++){
+    const s=document.createElement('div');
+    const angle=(i/7)*360, dist=50+Math.random()*40;
+    const dx=Math.cos(angle*Math.PI/180)*dist;
+    const dy=Math.sin(angle*Math.PI/180)*dist;
+    const uid=Date.now()+i;
+    const style=document.createElement('style');
+    style.textContent=`@keyframes b${uid}{0%{opacity:1;transform:translate(-50%,-50%) translate(0,0) scale(1)}100%{opacity:0;transform:translate(-50%,-50%) translate(${dx}px,${dy}px) scale(0)}}`;
+    document.head.appendChild(style);
+    s.textContent='⭐';
+    s.style.cssText=`position:fixed;left:${cx}px;top:${cy}px;font-size:1.4rem;pointer-events:none;z-index:200;animation:b${uid} .75s ease forwards`;
+    document.body.appendChild(s);
+    setTimeout(()=>{ s.remove(); style.remove(); },800);
+  }
+}
+</script>
+</body>
+</html>
